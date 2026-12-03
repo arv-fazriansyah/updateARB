@@ -46,9 +46,14 @@
                       onAction="Data" />
               <button id="DataRapat" 
                       getVisible="GetVisible"  
-                      label="Daftar Hadir Rapat" 
+                      label="Daftar Hadir Rapat dan Data RKT" 
                       imageMso="AccountMenu" 
                       onAction="DataRapat" />
+              <button id="DataRKJM" 
+                      getVisible="GetVisible"  
+                      label="Data RKJM" 
+                      imageMso="AccountMenu" 
+                      onAction="btnDataRKJM" />
               <button id="BAPenggunaanDana" 
                       getVisible="GetVisible"  
                       label="Penggunaan Dana dan AD/ART Gugus" 
