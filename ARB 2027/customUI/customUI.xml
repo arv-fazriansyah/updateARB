@@ -59,19 +59,19 @@
                       label="Penggunaan Dana dan AD/ART Gugus" 
                       imageMso="AccountMenu" 
                       onAction="BAPenggunaanDana" />
-                  <menu id="DownloadTemplate" label="Download Template" imageMso="FillDown">
+                  <menu id="DownloadTemplate" label="Download Template" imageMso="FillDown" getVisible="GetVisible">
                   <button id="DownTemplate1" 
                           getVisible="GetVisible"   
                           label="Template RKJM" 
                           imageMso="FillDown" 
                           onAction="TempRKJM" />
                   <button id="DownTemplate2" 
-                          getVisible="GetVisible"     
+                          getVisible="GetVisible"   
                           label="Template AD/ART" 
                           imageMso="FillDown" 
                           onAction="TempADART" />
                   </menu>
-                  <menu id="UploadTemplate" label="Upload Template" imageMso="FileOpen">
+                  <menu id="UploadTemplate" label="Upload Template" imageMso="FileOpen" getVisible="GetVisible">
                   <button id="UpTemplate1" 
                           getVisible="GetVisible"   
                           label="Template RKJM" 
