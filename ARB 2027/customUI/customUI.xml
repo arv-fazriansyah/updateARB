@@ -162,6 +162,11 @@
                       label="Analisis Jasa Ekskul" 
                       imageMso="FormatCellsDialog" 
                       onAction="AnalisisEkskul" />
+              <button id="AnalisisPemeliharaan" 
+                      getVisible="GetVisible"  
+                      label="Analisis Pemeliharaan" 
+                      imageMso="FormatCellsDialog" 
+                      onAction="AnalisisPemeliharaan" />
            </menu>
          </group>
         <group id="customGroup6" getVisible="GetVisible">
