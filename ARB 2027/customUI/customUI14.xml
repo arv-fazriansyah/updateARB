@@ -230,7 +230,7 @@
         <group id="customGroup8" getVisible="GetVisible">
               <button id="Update" 
                       getVisible="GetVisible"  
-                      label="Update Sinkron"
+                      label="Sinkron"
                       size="large"  
                       image="update" 
                       onAction="Update" />
