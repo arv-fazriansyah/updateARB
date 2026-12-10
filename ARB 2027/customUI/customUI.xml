@@ -354,11 +354,6 @@
                       label="Data Papan BOS" 
                       imageMso="FillDown" 
                       onAction="DataPapanBOS" />
-              <button id="RKJM" 
-                      getVisible="GetVisible"   
-                      label="RKJM" 
-                      imageMso="FillDown" 
-                      onAction="RKJM" />
               <button id="RKT" 
                       getVisible="GetVisible"   
                       label="RKT" 
@@ -369,6 +364,11 @@
                       label="AD/ART" 
                       imageMso="FillDown" 
                       onAction="DataADART" />
+              <button id="RKJM" 
+                      getVisible="GetVisible"   
+                      label="RKJM" 
+                      imageMso="FillDown" 
+                      onAction="RKJM" />
               <button id="Optionals" 
                       getVisible="GetVisible"   
                       getLabel="GetLabel" 
