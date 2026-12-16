@@ -1,0 +1,6 @@
+# Build output (dibuat oleh scripts/build-source.py)
+dist/
+
+# Python
+__pycache__/
+*.pyc
