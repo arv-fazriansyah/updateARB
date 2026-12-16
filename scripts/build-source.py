@@ -68,9 +68,31 @@ def extract_archive(zip_path, extract_dir):
     return roots[0]
 
 
+def current_branch():
+    """Ambil nama branch dari GITHUB_REF (refs/heads/main -> main)."""
+    ref = os.environ.get('GITHUB_REF', '')
+    if ref.startswith('refs/heads/'):
+        return ref[len('refs/heads/'):]
+    return 'main'
+
+
 def fetch_source_dir():
-    """Download archive zip dari GitHub dengan fallback branch (main -> master).
-    Mirip desktop ensure_source(): coba main, kalau gagal coba master."""
+    """Ambil folder ARB 2027 dari sumber terbaru.
+
+    Prioritas 1: local checkout (actions/checkout@v4) -> DIJAMIN commit yang
+    trigger workflow, tanpa cache. Ini yang dipakai di GitHub Actions supaya
+    build SELALU dari file terbaru.
+
+    Prioritas 2: download archive zip dari GitHub (fallback untuk run manual
+    di luar Actions). Archive punya CDN cache, jadi hanya dipakai kalau tidak
+    ada local checkout.
+    """
+    # 1) Local checkout (paling akurat, tidak ada cache)
+    local = pathlib.Path.cwd() / ARB_FOLDER
+    if local.is_dir():
+        return local, current_branch()
+
+    # 2) Fallback: download archive zip dengan fallback branch (main -> master)
     for branch in GITHUB_BRANCHES:
         url = f'https://github.com/{GITHUB_REPO}/archive/refs/heads/{branch}.zip'
         with tempfile.TemporaryDirectory(prefix='arb-src-') as td:
@@ -88,7 +110,7 @@ def fetch_source_dir():
                 return persistent, branch
             except Exception:
                 continue
-    raise RuntimeError('Gagal mengunduh source dari GitHub (main & master)')
+    raise RuntimeError(f'Folder "{ARB_FOLDER}" tidak ditemukan & gagal unduh archive (main & master)')
 
 
 def main():
