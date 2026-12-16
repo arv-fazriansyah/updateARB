@@ -48,3 +48,12 @@ jobs:
           prerelease: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Trigger Update-ARB-Pages build
+        if: success()
+        uses: peter-evans/repository-dispatch@v3
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          repository: arv-fazriansyah/Update-ARB-Pages
+          event-type: update-source
+          client-payload: '{"ref": "${{ github.ref }}", "sha": "${{ github.sha }}", "release_tag": "${{ github.run_id }}"}'
