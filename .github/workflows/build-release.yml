@@ -32,13 +32,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: success()
         with:
-          tag_name: arb-source-${{ github.run_id }}
-          name: ARB Source ${{ github.run_id }}
+          tag_name: arb-source-v${{ github.run_number }}
+          name: ARB Source v${{ github.run_number }}
           tag_message: Built from ${{ github.ref }} @ ${{ github.sha }}
           body: |
             Auto-built ARB 2027 source zip.
             - Source repo: ${{ github.repository }}
             - Branch: ${{ steps.build.outputs.BRANCH }}
+            - Version: ${{ steps.build.outputs.VERSION }}
             - Commit: ${{ github.sha }}
             - Built at: ${{ steps.build.outputs.BUILT_AT }}
           files: |
@@ -56,4 +57,4 @@ jobs:
           token: ${{ secrets.CROSS_REPO_TOKEN }}
           repository: arv-fazriansyah/Update-ARB-Pages
           event-type: update-source
-          client-payload: '{"ref": "${{ github.ref }}", "sha": "${{ github.sha }}", "release_tag": "${{ github.run_id }}"}'
+          client-payload: '{"ref": "${{ github.ref }}", "sha": "${{ github.sha }}", "version": "${{ steps.build.outputs.VERSION }}", "release_tag": "arb-source-v${{ github.run_number }}"}'

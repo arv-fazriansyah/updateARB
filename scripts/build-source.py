@@ -31,12 +31,13 @@ def build_zip(source_dir, out_zip, compress_level=9):
     return files
 
 
-def write_manifest(files, zip_bytes, branch):
+def write_manifest(files, zip_bytes, branch, version):
     built_at = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     meta = {
         'folder': ARB_FOLDER,
         'repo': 'arv-fazriansyah/updateARB',
         'branch': branch,
+        'version': version,
         'built': built_at,
         'zip_bytes': zip_bytes,
         'files': files,
@@ -52,6 +53,11 @@ def main():
     if branch not in ('main', 'master'):
         branch = 'main'  # fallback
 
+    # Version: pakai GitHub run number (increment tiap workflow run)
+    # Format: v{run_number} (contoh: v42)
+    run_number = os.environ.get('GITHUB_RUN_NUMBER', '0')
+    version = f'v{run_number}'
+
     source_dir = pathlib.Path.cwd() / ARB_FOLDER
     if not source_dir.is_dir():
         # Fallback: cari di parent (monorepo style)
@@ -61,11 +67,11 @@ def main():
         else:
             raise RuntimeError(f'Folder "{ARB_FOLDER}" tidak ditemukan di {pathlib.Path.cwd()}')
 
-    print(f'Source: {source_dir} (branch: {branch})')
+    print(f'Source: {source_dir} (branch: {branch}, version: {version})')
 
     files = build_zip(source_dir, OUT_ZIP, COMPRESS_LEVEL)
     zip_bytes = OUT_ZIP.stat().st_size
-    built_at = write_manifest(files, zip_bytes, branch)
+    built_at = write_manifest(files, zip_bytes, branch, version)
 
     print(f'Done: {OUT_ZIP.name} ({len(files)} files, {zip_bytes:,} bytes)')
     print(f'Manifest: {OUT_JSON.name}')
@@ -73,6 +79,7 @@ def main():
     # Output untuk GitHub Actions step outputs
     print(f'BUILT_AT={built_at}')
     print(f'BRANCH={branch}')
+    print(f'VERSION={version}')
     return 0
 
 
