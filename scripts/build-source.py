@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Build arb-source.zip from ARB 2027 folder in updateARB repo."""
+import zipfile, hashlib, json, datetime, pathlib, sys, os, shutil, tempfile, urllib.request
+
+
+# ====== KONFIG ======
+YEAR = 2027
+ARB_FOLDER = f'ARB {YEAR}'
+GITHUB_REPO = 'arv-fazriansyah/updateARB'
+COMPRESS_LEVEL = 9
+OUT_DIR = pathlib.Path('dist')
+OUT_ZIP = OUT_DIR / 'arb-source.zip'
+OUT_JSON = OUT_DIR / 'source.json'
+# ====================
+
+
+def download_archive(url, dest):
+    try:
+        urllib.request.urlretrieve(url, dest)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f'HTTP {e.code}: {e.reason}')
+    except urllib.error.URLError as e:
+        raise RuntimeError(f'Network error: {e.reason}')
+
+
+def extract_archive(zip_path, extract_dir):
+    with zipfile.ZipFile(zip_path) as zf:
+        zf.extractall(extract_dir)
+    roots = [p for p in extract_dir.iterdir() if p.is_dir()]
+    if not roots:
+        raise RuntimeError('No root directory found in archive')
+    return roots[0]
+
+
+def fetch_repo_root():
+    branches = ['main', 'master']
+    for branch in branches:
+        url = f'https://github.com/{GITHUB_REPO}/archive/refs/heads/{branch}.zip'
+        with tempfile.TemporaryDirectory(prefix='arb-src-') as td:
+            td_path = pathlib.Path(td)
+            zip_path = td_path / 'repo.zip'
+            try:
+                download_archive(url, zip_path)
+                repo_root = extract_archive(zip_path, td_path)
+                src_folder = repo_root / ARB_FOLDER
+                if not src_folder.is_dir():
+                    continue
+                persistent = pathlib.Path(tempfile.mkdtemp(prefix='arb-persist-')) / ARB_FOLDER
+                shutil.copytree(src_folder, persistent)
+                return persistent, branch
+            except Exception:
+                continue
+    raise RuntimeError('Gagal fetch repo (main & master)')
+
+
+def build_zip(source_dir, out_zip, compress_level=9):
+    files = []
+    out_zip.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED, compresslevel=compress_level) as zout:
+        for p in sorted(source_dir.rglob('*')):
+            if not p.is_file():
+                continue
+            arc = p.relative_to(source_dir).as_posix()
+            data = p.read_bytes()
+            zout.writestr(arc, data)
+            files.append({
+                'path': arc,
+                'size': len(data),
+                'sha256': hashlib.sha256(data).hexdigest(),
+            })
+    return files
+
+
+def write_manifest(files, zip_bytes, branch):
+    built_at = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    meta = {
+        'folder': ARB_FOLDER,
+        'repo': GITHUB_REPO,
+        'branch': branch,
+        'built': built_at,
+        'zip_bytes': zip_bytes,
+        'files': files,
+    }
+    OUT_JSON.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding='utf-8')
+    return built_at
+
+
+def main():
+    source_dir, used_branch = fetch_repo_root()
+    print(f'Source: {source_dir} (branch: {used_branch})')
+
+    files = build_zip(source_dir, OUT_ZIP, COMPRESS_LEVEL)
+    zip_bytes = OUT_ZIP.stat().st_size
+    built_at = write_manifest(files, zip_bytes, used_branch)
+
+    print(f'Done: {OUT_ZIP.name} ({len(files)} files, {zip_bytes:,} bytes)')
+    print(f'Manifest: {OUT_JSON.name}')
+
+    # Output untuk GitHub Actions step outputs
+    print(f'BUILT_AT={built_at}')
+    print(f'BRANCH={used_branch}')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
