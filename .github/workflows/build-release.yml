@@ -53,7 +53,7 @@ jobs:
         if: success()
         uses: peter-evans/repository-dispatch@v3
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.CROSS_REPO_PAT }}
           repository: arv-fazriansyah/Update-ARB-Pages
           event-type: update-source
           client-payload: '{"ref": "${{ github.ref }}", "sha": "${{ github.sha }}", "release_tag": "${{ github.run_id }}"}'
