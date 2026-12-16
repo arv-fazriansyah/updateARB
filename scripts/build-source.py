@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Build arb-source.zip from ARB 2027 folder in updateARB repo (uses local checkout)."""
-import zipfile, hashlib, json, datetime, pathlib, sys, os, shutil
+"""Build arb-source.zip from ARB 2027 folder in updateARB repo.
+Mirip logika desktop update_arb_gui.pyw -> ensure_source(): download archive zip dengan fallback branch."""
+import zipfile, hashlib, json, datetime, pathlib, sys, os, shutil, tempfile, urllib.request
 
 
 # ====== KONFIG ======
 YEAR = 2027
 ARB_FOLDER = f'ARB {YEAR}'
+GITHUB_REPO = 'arv-fazriansyah/updateARB'
+GITHUB_BRANCHES = ['main', 'master']  # fallback sama seperti desktop
 COMPRESS_LEVEL = 9
 OUT_DIR = pathlib.Path('dist')
 OUT_ZIP = OUT_DIR / 'arb-source.zip'
@@ -35,7 +38,7 @@ def write_manifest(files, zip_bytes, branch, version):
     built_at = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     meta = {
         'folder': ARB_FOLDER,
-        'repo': 'arv-fazriansyah/updateARB',
+        'repo': GITHUB_REPO,
         'branch': branch,
         'version': version,
         'built': built_at,
@@ -46,39 +49,67 @@ def write_manifest(files, zip_bytes, branch, version):
     return built_at
 
 
-def main():
-    # Baca dari local checkout (actions/checkout@v4 sudah clone repo)
-    # Branch dari env GITHUB_REF (refs/heads/main -> main)
-    branch = os.environ.get('GITHUB_REF', 'refs/heads/main').split('/')[-1]
-    if branch not in ('main', 'master'):
-        branch = 'main'  # fallback
+def download_archive(url, dest):
+    """Unduh archive zip dari GitHub (mirip desktop ensure_source)."""
+    try:
+        urllib.request.urlretrieve(url, dest)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f'HTTP {e.code}: {e.reason}')
+    except urllib.error.URLError as e:
+        raise RuntimeError(f'Network error: {e.reason}')
 
+
+def extract_archive(zip_path, extract_dir):
+    with zipfile.ZipFile(zip_path) as zf:
+        zf.extractall(extract_dir)
+    roots = [p for p in extract_dir.iterdir() if p.is_dir()]
+    if not roots:
+        raise RuntimeError('No root directory found in archive')
+    return roots[0]
+
+
+def fetch_source_dir():
+    """Download archive zip dari GitHub dengan fallback branch (main -> master).
+    Mirip desktop ensure_source(): coba main, kalau gagal coba master."""
+    for branch in GITHUB_BRANCHES:
+        url = f'https://github.com/{GITHUB_REPO}/archive/refs/heads/{branch}.zip'
+        with tempfile.TemporaryDirectory(prefix='arb-src-') as td:
+            td_path = pathlib.Path(td)
+            zip_path = td_path / 'repo.zip'
+            try:
+                download_archive(url, zip_path)
+                repo_root = extract_archive(zip_path, td_path)
+                src_folder = repo_root / ARB_FOLDER
+                if not src_folder.is_dir():
+                    continue
+                # Copy ke persistent location agar tidak dihapus saat temp dir cleanup
+                persistent = pathlib.Path(tempfile.mkdtemp(prefix='arb-persist-')) / ARB_FOLDER
+                shutil.copytree(src_folder, persistent)
+                return persistent, branch
+            except Exception:
+                continue
+    raise RuntimeError('Gagal mengunduh source dari GitHub (main & master)')
+
+
+def main():
     # Version: pakai GitHub run number (increment tiap workflow run)
-    # Format: v{run_number} (contoh: v42)
     run_number = os.environ.get('GITHUB_RUN_NUMBER', '0')
     version = f'v{run_number}'
 
-    source_dir = pathlib.Path.cwd() / ARB_FOLDER
-    if not source_dir.is_dir():
-        # Fallback: cari di parent (monorepo style)
-        alt = pathlib.Path.cwd().parent / ARB_FOLDER
-        if alt.is_dir():
-            source_dir = alt
-        else:
-            raise RuntimeError(f'Folder "{ARB_FOLDER}" tidak ditemukan di {pathlib.Path.cwd()}')
-
-    print(f'Source: {source_dir} (branch: {branch}, version: {version})')
+    # Fetch source dari GitHub archive (mirip desktop)
+    source_dir, used_branch = fetch_source_dir()
+    print(f'Source: {source_dir} (branch: {used_branch}, version: {version})')
 
     files = build_zip(source_dir, OUT_ZIP, COMPRESS_LEVEL)
     zip_bytes = OUT_ZIP.stat().st_size
-    built_at = write_manifest(files, zip_bytes, branch, version)
+    built_at = write_manifest(files, zip_bytes, used_branch, version)
 
     print(f'Done: {OUT_ZIP.name} ({len(files)} files, {zip_bytes:,} bytes)')
     print(f'Manifest: {OUT_JSON.name}')
 
     # Output untuk GitHub Actions step outputs
     print(f'BUILT_AT={built_at}')
-    print(f'BRANCH={branch}')
+    print(f'BRANCH={used_branch}')
     print(f'VERSION={version}')
     return 0
 
